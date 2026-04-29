@@ -1,0 +1,80 @@
+<div class="flex flex-col w-full">
+    <div class="flex items-center justify-between px-8 py-6 border-b">
+        <h2 class="text-xl font-bold m-0 tracking-tight text-slate-900 dark:text-white">Assign Temporarily</h2>
+        <button mat-icon-button mat-dialog-close class="bg-gray-100 dark:bg-gray-800 rounded-full">
+            <mat-icon class="icon-size-5" [svgIcon]="'heroicons_outline:x-mark'"></mat-icon>
+        </button>
+    </div>
+
+    <form [formGroup]="form" class="flex flex-col p-8 gap-6" (ngSubmit)="submit()">
+        
+        <div class="p-5 bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-100 dark:border-indigo-500/20 rounded-2xl text-indigo-700 dark:text-indigo-300">
+            <div class="flex items-start gap-3">
+                <mat-icon class="icon-size-5 mt-0.5" [svgIcon]="'heroicons_outline:information-circle'"></mat-icon>
+                <div class="text-sm leading-relaxed">
+                    <ng-container *ngIf="data.job && data.job.originalResponsibleId; else defaultMsg">
+                        You are <strong>editing</strong> the temporary assignment for this job.
+                    </ng-container>
+                    <ng-template #defaultMsg>
+                        You are about to temporarily re-assign <strong>{{jobCount}}</strong> jobs. They will be automatically reverted to their original owners after the selected expiry date.
+                    </ng-template>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6">
+            <!-- Staff Selection -->
+            <mat-form-field class="w-full" appearance="outline">
+                <mat-label>Assign To (Temporary Staff)</mat-label>
+                <mat-select formControlName="staffId" required #staffSelect>
+                    <mat-select-trigger>
+                        {{ getSelectedStaffName(staffSelect.value) }}
+                    </mat-select-trigger>
+                    <mat-option *ngFor="let member of staffList" [value]="member.id">
+                        <div class="flex items-center gap-2">
+                            <div class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-[10px] font-bold uppercase">
+                                {{member.firstName?.substring(0,1)}}
+                            </div>
+                            {{ member.firstName }} {{ member.lastName }}
+                        </div>
+                    </mat-option>
+                </mat-select>
+                <mat-error *ngIf="form.get('staffId').hasError('required')">Please select a staff member</mat-error>
+            </mat-form-field>
+
+            <!-- Date Expiry -->
+            <mat-form-field class="w-full" appearance="outline">
+                <mat-label>Assign Until Date</mat-label>
+                <input matInput [matDatepicker]="picker" [min]="minDate" formControlName="untilDate" required>
+                <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+                <mat-datepicker #picker></mat-datepicker>
+                <mat-hint>Reverts to original owner after this date.</mat-hint>
+                <mat-error *ngIf="form.get('untilDate').hasError('required')">Please select an expiry date</mat-error>
+            </mat-form-field>
+
+            <!-- Reason -->
+            <mat-form-field class="w-full" appearance="outline">
+                <mat-label>Reason for Temporary Assignment</mat-label>
+                <textarea matInput formControlName="note" rows="3" placeholder="e.g., Covering for Gaurav on sick leave" required></textarea>
+                <mat-error *ngIf="form.get('note').hasError('required')">Please provide a reason</mat-error>
+            </mat-form-field>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex items-center justify-between border-t pt-8 mt-4">
+            <div>
+                <button *ngIf="data.job && data.job.originalResponsibleId" mat-button color="warn" type="button" 
+                    (click)="revert()" class="px-6 py-2 font-semibold">
+                    Remove Assignment
+                </button>
+            </div>
+            <div class="flex items-center gap-3">
+                <button mat-button type="button" mat-dialog-close class="px-6 py-2 font-semibold">Cancel</button>
+                <button mat-flat-button color="primary" type="submit" [disabled]="form.invalid"
+                    class="px-8 py-2 rounded-xl font-bold shadow-lg shadow-primary/20">
+                    {{ (data.job && data.job.originalResponsibleId) ? 'Update Assignment' : 'Save Assignment' }}
+                </button>
+            </div>
+        </div>
+    </form>
+</div>

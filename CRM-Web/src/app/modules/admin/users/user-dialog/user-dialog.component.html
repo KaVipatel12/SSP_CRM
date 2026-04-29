@@ -1,0 +1,121 @@
+<div class="flex flex-col max-w-240 md:min-w-160 max-h-[90vh] -m-6 overflow-hidden bg-card">
+    <!-- Header -->
+    <div class="flex items-center justify-between pl-8 pr-6 py-4 bg-primary text-on-primary shrink-0">
+        <div class="text-xl font-bold tracking-tight">{{isEdit ? 'Edit Team Member' : 'Add New Staff Member'}}</div>
+        <button mat-icon-button (click)="close()" [disabled]="isSaving">
+            <mat-icon class="text-current" [svgIcon]="'heroicons_outline:x-mark'"></mat-icon>
+        </button>
+    </div>
+
+    <!-- Content -->
+    <form [formGroup]="userForm" class="flex flex-col flex-auto p-6 sm:p-8 overflow-y-auto bg-gray-50 dark:bg-transparent">
+        <div class="flex flex-col space-y-8">
+            
+            <!-- Basic Info Card -->
+            <div class="bg-card shadow rounded-3xl p-8 border border-divider space-y-6">
+                <div class="flex items-center gap-4 border-b border-divider pb-6 mb-2">
+                    <div class="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center">
+                        <mat-icon class="text-primary icon-size-6" [svgIcon]="'heroicons_outline:user'"></mat-icon>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="text-lg font-bold">Personal Information</span>
+                        <span class="text-xs text-secondary font-bold uppercase tracking-wider">Name & Contact Details</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-8">
+                    <mat-form-field class="fuse-mat-no-subscript w-full">
+                        <mat-label>First Name</mat-label>
+                        <input matInput formControlName="firstName" placeholder="First Name">
+                        <mat-icon matPrefix class="icon-size-5" [svgIcon]="'heroicons_outline:user'"></mat-icon>
+                    </mat-form-field>
+                    <mat-form-field class="fuse-mat-no-subscript w-full">
+                        <mat-label>Last Name</mat-label>
+                        <input matInput formControlName="lastName" placeholder="Last Name">
+                    </mat-form-field>
+                </div>
+
+                <mat-form-field class="fuse-mat-no-subscript w-full">
+                    <mat-label>Email Address</mat-label>
+                    <input matInput formControlName="email" placeholder="email@example.com" [readonly]="isEdit"
+                           [ngClass]="{'bg-gray-100/50 dark:bg-gray-800/50 cursor-not-allowed': isEdit}">
+                    <mat-icon matPrefix class="icon-size-5" [svgIcon]="'heroicons_outline:envelope'"></mat-icon>
+                    <mat-hint *ngIf="isEdit" class="text-secondary font-medium">Unique identifier - cannot be modified</mat-hint>
+                </mat-form-field>
+
+                <mat-form-field class="fuse-mat-no-subscript w-full" *ngIf="!isEdit">
+                    <mat-label>Password</mat-label>
+                    <input matInput [type]="showPassword ? 'text' : 'password'" formControlName="password" placeholder="Min 6 characters">
+                    <mat-icon matPrefix class="icon-size-5" [svgIcon]="'heroicons_outline:lock-closed'"></mat-icon>
+                    <button mat-icon-button matSuffix (click)="showPassword = !showPassword" type="button">
+                        <mat-icon class="icon-size-5" [svgIcon]="showPassword ? 'heroicons_outline:eye-slash' : 'heroicons_outline:eye'"></mat-icon>
+                    </button>
+                </mat-form-field>
+            </div>
+
+            <!-- Roles & Permissions Card -->
+            <div class="bg-card shadow rounded-3xl p-8 border border-divider space-y-8">
+                <div class="flex items-center gap-4 border-b border-divider pb-6 mb-2">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-500/10 flex items-center justify-center">
+                        <mat-icon class="text-amber-600 icon-size-6" [svgIcon]="'heroicons_outline:shield-check'"></mat-icon>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="text-lg font-bold">Roles & Permissions</span>
+                        <span class="text-xs text-secondary font-bold uppercase tracking-wider">Access Level Control</span>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <span class="text-sm font-semibold text-secondary px-1">Assign User Roles (Select all that apply)</span>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div *ngFor="let role of availableRoles" 
+                             (click)="userForm.get('roles').value.includes(role) ? removeRole(role) : addRole(role)"
+                             class="flex items-center p-4 rounded-2xl border-2 transition-all duration-200 cursor-pointer group relative overflow-hidden"
+                             [ngClass]="userForm.get('roles').value.includes(role) ? 'bg-primary/5 border-primary shadow-sm' : 'bg-white border-gray-200 hover:border-gray-300'">
+                            
+                            <mat-checkbox color="primary" 
+                                          [checked]="userForm.get('roles').value.includes(role)"
+                                          (click)="$event.stopPropagation()"
+                                          (change)="$event.checked ? addRole(role) : removeRole(role)"
+                                          class="mr-2">
+                            </mat-checkbox>
+                            <span class="font-bold text-sm" [ngClass]="userForm.get('roles').value.includes(role) ? 'text-primary' : 'text-secondary'">{{role}}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Status Toggle (Only in Edit) -->
+                <div *ngIf="isEdit" class="pt-6 border-t border-divider">
+                    <div (click)="toggleActive()" 
+                         class="flex items-center justify-between p-5 rounded-2xl border-2 cursor-pointer transition-all active:scale-95"
+                         [ngClass]="userForm.get('isActive').value ? 'bg-emerald-50 border-emerald-200 dark:bg-emerald-500/10 dark:border-emerald-500/20' : 'bg-rose-50 border-rose-200 dark:bg-rose-500/10 dark:border-rose-500/20'">
+                        <div class="flex flex-col">
+                            <span class="text-sm font-extrabold" [ngClass]="userForm.get('isActive').value ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'">
+                                {{userForm.get('isActive').value ? 'ACCOUNT ACTIVE' : 'ACCOUNT DEACTIVATED'}}
+                            </span>
+                            <span class="text-[11px] text-secondary font-medium italic">Status determines system access</span>
+                        </div>
+                        <mat-icon class="icon-size-8" 
+                                  [ngClass]="userForm.get('isActive').value ? 'text-emerald-600' : 'text-rose-600'"
+                                  [svgIcon]="userForm.get('isActive').value ? 'heroicons_solid:check-circle' : 'heroicons_solid:no-symbol'"></mat-icon>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Spacer for bottom padding -->
+            <div class="h-4 shrink-0"></div>
+        </div>
+    </form>
+
+    <!-- Actions -->
+    <div class="flex items-center justify-end px-10 py-6 border-t bg-gray-50 dark:bg-transparent shrink-0">
+        <button mat-button (click)="close()" [disabled]="isSaving" class="px-6">Cancel</button>
+        <button class="ml-4 px-10 h-12 rounded-xl font-bold text-md" mat-flat-button [color]="'primary'" 
+                [disabled]="userForm.invalid || isSaving" (click)="save()">
+            <mat-icon *ngIf="isSaving" class="mr-2 text-white">
+                <mat-progress-spinner [diameter]="20" [mode]="'indeterminate'"></mat-progress-spinner>
+            </mat-icon>
+            {{isEdit ? 'Update Staff Member' : 'Create Staff Member'}}
+        </button>
+    </div>
+</div>
